@@ -1,0 +1,89 @@
+#include <Wire.h>
+
+// ----- Pins -----
+const int STEP_L = 25, DIR_L = 26;
+const int STEP_R = 32, DIR_R = 33;
+const int MPU = 0x68;
+
+// ----- PID settings (tune these on the real robot) -----
+float Kp = 60.0;   // reacts to how far it's tilted
+float Ki = 0.0;    // fixes slow drift (start at 0)
+float Kd = 2.0;    // damps wobble (uses tilt speed)
+float setpoint = 0.0;   // angle where the robot is perfectly upright
+
+const float MAX_SPEED = 3000;  // steps per second
+
+float angle = 0, gyroRate = 0, integral = 0;
+float speed = 0;
+unsigned long lastCtrl = 0, lastStep = 0, lastPrint = 0;
+
+void readIMU(float dt) {
+  Wire.beginTransmission(MPU);
+  Wire.write(0x3B);                 // start at accelerometer data
+  Wire.endTransmission(false);
+  Wire.requestFrom(MPU, 14);
+  int16_t ax = Wire.read() << 8 | Wire.read();
+  int16_t ay = Wire.read() << 8 | Wire.read();
+  int16_t az = Wire.read() << 8 | Wire.read();
+  Wire.read(); Wire.read();         // skip temperature
+  int16_t gx = Wire.read() << 8 | Wire.read();
+  Wire.read(); Wire.read(); Wire.read(); Wire.read();  // skip gy, gz
+
+  float accAngle = atan2((float)ay, (float)az) * 180.0 / PI;  // tilt from gravity
+  gyroRate = gx / 131.0;                                      // degrees per second
+
+  // Complementary filter: trust the gyro short-term, the accelerometer long-term
+  angle = 0.98 * (angle + gyroRate * dt) + 0.02 * accAngle;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin(21, 22);
+  Wire.beginTransmission(MPU);
+  Wire.write(0x6B); Wire.write(0);  // wake up the MPU6050
+  Wire.endTransmission();
+
+  pinMode(STEP_L, OUTPUT); pinMode(DIR_L, OUTPUT);
+  pinMode(STEP_R, OUTPUT); pinMode(DIR_R, OUTPUT);
+  Serial.println("Balance bot ready");
+}
+
+void loop() {
+  unsigned long now = micros();
+
+  // ---- Control loop: 200 times per second ----
+  if (now - lastCtrl >= 5000) {
+    float dt = (now - lastCtrl) / 1e6;
+    lastCtrl = now;
+    readIMU(dt);
+
+    float error = angle - setpoint;
+    if (abs(error) > 45) {            // fell over: stop motors
+      speed = 0; integral = 0;
+    } else {
+      integral += error * dt;
+      speed = Kp * error + Ki * integral + Kd * gyroRate;
+      speed = constrain(speed, -MAX_SPEED, MAX_SPEED);
+    }
+    digitalWrite(DIR_L, speed > 0 ? HIGH : LOW);
+    digitalWrite(DIR_R, speed > 0 ? LOW : HIGH);   // right motor is mirrored
+  }
+
+  // ---- Step pulses for the motors ----
+  if (abs(speed) > 5) {
+    unsigned long interval = 1e6 / abs(speed);
+    if (now - lastStep >= interval) {
+      lastStep = now;
+      digitalWrite(STEP_L, HIGH); digitalWrite(STEP_R, HIGH);
+      delayMicroseconds(2);
+      digitalWrite(STEP_L, LOW);  digitalWrite(STEP_R, LOW);
+    }
+  }
+
+  // ---- Print status 10 times per second ----
+  if (millis() - lastPrint > 100) {
+    lastPrint = millis();
+    Serial.print("Angle: "); Serial.print(angle, 1);
+    Serial.print("  Speed: "); Serial.println(speed, 0);
+  }
+}

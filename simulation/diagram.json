@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "author": "Balance bot",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-mpu6050",
+      "id": "imu",
+      "top": -130,
+      "left": 10,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-a4988",
+      "id": "drvL",
+      "top": 30,
+      "left": -200,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-a4988",
+      "id": "drvR",
+      "top": 30,
+      "left": 230,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-stepper-motor",
+      "id": "motL",
+      "top": -170,
+      "left": -360,
+      "attrs": {
+        "size": "17"
+      }
+    },
+    {
+      "type": "wokwi-stepper-motor",
+      "id": "motR",
+      "top": -170,
+      "left": 340,
+      "attrs": {
+        "size": "17"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "imu:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "imu:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "imu:SDA",
+      "esp:21",
+      "blue",
+      []
+    ],
+    [
+      "imu:SCL",
+      "esp:22",
+      "green",
+      []
+    ],
+    [
+      "drvL:STEP",
+      "esp:25",
+      "orange",
+      []
+    ],
+    [
+      "drvL:DIR",
+      "esp:26",
+      "purple",
+      []
+    ],
+    [
+      "drvL:RESET",
+      "drvL:SLEEP",
+      "gray",
+      []
+    ],
+    [
+      "drvL:VDD",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "drvL:GND.LOGIC",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "drvL:2B",
+      "motL:A-",
+      "green",
+      []
+    ],
+    [
+      "drvL:2A",
+      "motL:A+",
+      "green",
+      []
+    ],
+    [
+      "drvL:1A",
+      "motL:B+",
+      "blue",
+      []
+    ],
+    [
+      "drvL:1B",
+      "motL:B-",
+      "blue",
+      []
+    ],
+    [
+      "drvR:STEP",
+      "esp:32",
+      "orange",
+      []
+    ],
+    [
+      "drvR:DIR",
+      "esp:33",
+      "purple",
+      []
+    ],
+    [
+      "drvR:RESET",
+      "drvR:SLEEP",
+      "gray",
+      []
+    ],
+    [
+      "drvR:VDD",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "drvR:GND.LOGIC",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "drvR:2B",
+      "motR:A-",
+      "green",
+      []
+    ],
+    [
+      "drvR:2A",
+      "motR:A+",
+      "green",
+      []
+    ],
+    [
+      "drvR:1A",
+      "motR:B+",
+      "blue",
+      []
+    ],
+    [
+      "drvR:1B",
+      "motR:B-",
+      "blue",
+      []
+    ],
+    [
+      "drvL:MS1",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "drvL:MS2",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "drvL:MS3",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "drvR:MS1",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "drvR:MS2",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "drvR:MS3",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ]
+}

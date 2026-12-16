@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Balance bot world</title>
+<style>
+body{margin:0;overflow:hidden;font:13px system-ui,sans-serif;background:#cfe3f2}
+#ui{position:fixed;top:10px;left:10px;width:235px;background:#fffd;border-radius:8px;padding:10px 12px}
+#ui label{display:flex;justify-content:space-between;margin-top:6px}
+#ui input,#ui select{width:100%} button{margin:6px 4px 0 0}
+#st{margin-top:8px;font-variant-numeric:tabular-nums;white-space:pre}
+@media(max-width:700px){#ui{top:auto;bottom:10px;left:10px;right:10px;width:auto;max-height:42vh;overflow:auto}}
+</style></head><body>
+<div id="ui">
+<b>Balance bot world</b><br>W/S drive · A/D turn · Space push · R reset
+<div><button id="mine">My current code</button><button id="tuned">Tuned</button></div>
+<div id="sl"></div>
+<label>Microstepping</label><select id="micro"><option value="1">full step</option><option value="8">1/8</option><option value="16">1/16</option></select>
+<label style="justify-content:flex-start;gap:6px"><input id="hold" type="checkbox" style="width:auto">hold position (not in your code yet)</label>
+<button id="push">Push</button><button id="reset">Reset</button>
+<div id="st"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="sim.js"></script>
+<script>
+const PRE={mine:{kp:60,ki:0,kd:2,max:3000,micro:1,hold:false,kv:8},tuned:{kp:200,ki:3000,kd:10,max:6000,micro:8,hold:true,kv:8}};
+const P={...PRE.tuned},$=id=>document.getElementById(id);
+const SL={kp:[0,700,10],ki:[0,8000,100],kd:[0,30,1],max:[1000,8000,500]};
+for(const k in SL){const[a,b,s]=SL[k];$('sl').insertAdjacentHTML('beforeend',`<label>${k==='max'?'Max steps/s':k[0].toUpperCase()+k.slice(1)}<b id="v_${k}"></b></label><input id="${k}" type="range" min="${a}" max="${b}" step="${s}">`);$(k).oninput=e=>{P[k]=+e.target.value;$('v_'+k).textContent=P[k]}}
+function show(){for(const k in SL){$(k).value=P[k];$('v_'+k).textContent=P[k]}$('micro').value=P.micro;$('hold').checked=P.hold}
+$('micro').onchange=e=>P.micro=+e.target.value;$('hold').onchange=e=>P.hold=e.target.checked;
+
+const scene=new THREE.Scene(),ren=new THREE.WebGLRenderer({antialias:true});
+ren.setPixelRatio(devicePixelRatio);ren.shadowMap.enabled=true;document.body.appendChild(ren.domElement);
+scene.background=new THREE.Color(0xcfe3f2);
+const cam=new THREE.PerspectiveCamera(45,1,0.01,50);
+function size(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;if(innerWidth<=700)cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*0.2,innerWidth,innerHeight);else cam.clearViewOffset();cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+scene.add(new THREE.HemisphereLight(0xffffff,0x667766,0.8));
+const sun=new THREE.DirectionalLight(0xffffff,0.6);sun.position.set(1,3,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-4,right:4,top:4,bottom:-4});scene.add(sun);
+const mat=c=>new THREE.MeshLambertMaterial({color:c});
+function mesh(geo,c,x,y,z,parent=scene){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m}
+
+// ground: flat, plus a ramp up to a platform and back down
+const height=(x,z)=>{if(Math.abs(x-1.2)>0.35)return 0;if(z<-0.6&&z>-1.4)return(-0.6-z)*0.1;if(z<=-1.4&&z>-2)return 0.08;if(z<=-2&&z>-2.8)return(z+2.8)*0.1;return 0};
+const floor=mesh(new THREE.PlaneGeometry(12,12),0x9fb08f,0,-0.001,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+const grid=new THREE.GridHelper(12,48,0x667755,0x889977);scene.add(grid);
+const rg=new THREE.PlaneGeometry(0.7,2.2,1,110);rg.rotateX(-Math.PI/2);rg.translate(1.2,0,-1.7);
+const rp=rg.attributes.position;for(let i=0;i<rp.count;i++)rp.setY(i,height(rp.getX(i),rp.getZ(i))+0.001);rg.computeVertexNormals();
+mesh(rg,0xc9a36b,0,0,0);
+const boxes=[[-0.8,-1,0.2],[0,-2.2,0.25],[-1.5,0.6,0.3],[0.9,1.2,0.18]].map(([x,z,s])=>{mesh(new THREE.BoxGeometry(s,s,s),0xd85a30,x,s/2,z);return{x,z,h:s/2}});
+
+// robot (metres), same layout as the CAD
+const bot=new THREE.Group(),tilt=new THREE.Group();scene.add(bot);bot.add(tilt);bot.rotation.order='YXZ';tilt.position.y=R;
+const B=(w,h,d,c,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,tilt);
+for(const y of[0.028,0.092,0.156])B(0.13,0.004,0.07,0x5b93b8,0,y,0);
+for(const x of[-0.06,0.06])for(const z of[-0.03,0.03])mesh(new THREE.CylinderGeometry(0.004,0.004,0.128,12),0x5b93b8,x,0.092,z,tilt);
+const wheels=[];
+for(const s of[-1,1]){B(0.04,0.042,0.042,0x333333,s*0.041,0,0);B(0.004,0.052,0.046,0x5b93b8,s*0.063,0,0);
+ const w=new THREE.Group();w.position.x=s*0.077;tilt.add(w);wheels.push(w);
+ mesh(new THREE.CylinderGeometry(0.044,0.044,0.01,32),0x5b93b8,0,0,0,w).rotation.z=Math.PI/2;
+ mesh(new THREE.TorusGeometry(0.044,0.003,10,48),0x222222,0,0,0,w).rotation.y=Math.PI/2;
+ for(const[y,z]of[[0.025,0],[-0.025,0],[0,0.025],[0,-0.025]])mesh(new THREE.CylinderGeometry(0.01,0.01,0.012,16),0x223344,0,y,z,w).rotation.z=Math.PI/2}
+B(0.028,0.01,0.052,0x7f77dd,-0.025,0.099,0);B(0.016,0.008,0.02,0x1d9e75,0.02,0.098,0);B(0.02,0.003,0.015,0x1d9e75,0,0.033,0);
+B(0.07,0.022,0.038,0xd85a30,0,0.169,0);
+
+let r,pos,head,roll,acc=0,last,msg;const keys={};
+function reset(){r=makeRobot(P);r.th=0.035;r.est=2;pos={x:0,z:0};head=0;roll=0;msg=''}
+function push(){if(!r.fallen)r.w+=(Math.random()<0.5?-1:1)*0.9}
+$('reset').onclick=reset;$('push').onclick=push;
+for(const k of['mine','tuned'])$(k).onclick=()=>{Object.assign(P,PRE[k]);show();reset()};
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key===' '){e.preventDefault();push()}if(e.key.toLowerCase()==='r')reset();if(e.target.blur&&e.target!==document.body)e.target.blur()});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+// forward is -z when head = 0
+function tick(t){const dt=Math.min(0.05,(t-(last??t))/1000);last=t;acc+=dt;
+ while(acc>=0.001){acc-=0.001;
+  const fx=-Math.sin(head),fz=-Math.cos(head),slope=Math.atan((height(pos.x+fx*0.01,pos.z+fz*0.01)-height(pos.x-fx*0.01,pos.z-fz*0.01))/0.02);
+  step(r,slope,((keys.w?1:0)-(keys.s?1:0))*0.25);
+  if(!r.fallen){head+=((keys.a?1:0)-(keys.d?1:0))*1.8*0.001;const nx=pos.x+fx*r.v*0.001,nz=pos.z+fz*r.v*0.001;
+   const hit=boxes.find(b=>Math.abs(nx-b.x)<b.h+0.07&&Math.abs(nz-b.z)<b.h+0.07);
+   if(hit||Math.abs(nx)>5.8||Math.abs(nz)>5.8){r.w-=r.v*6;r.v=-r.v*0.3;msg='bumped!'}else{pos.x=nx;pos.z=nz}
+   roll+=r.v*0.001/R}
+ }
+ bot.position.set(pos.x,height(pos.x,pos.z),pos.z);bot.rotation.y=head;tilt.rotation.x=-r.th;wheels.forEach(w=>w.rotation.x=-roll+r.th);
+ cam.position.lerp(new THREE.Vector3(pos.x+Math.sin(head)*0.75+0.3,bot.position.y+0.45,pos.z+Math.cos(head)*0.75),0.08);
+ cam.lookAt(pos.x,bot.position.y+0.12,pos.z);
+ $('st').textContent=`Tilt   ${(r.th*57.3).toFixed(1)}°\nSpeed  ${r.v.toFixed(2)} m/s\nTime   ${r.t.toFixed(1)} s\n${r.fallen?'FELL OVER — press R':msg}`;
+ ren.render(scene,cam);requestAnimationFrame(tick)}
+show();reset();cam.position.set(0.3,0.5,0.8);requestAnimationFrame(tick);
+</script></body></html>

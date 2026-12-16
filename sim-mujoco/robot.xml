@@ -1,0 +1,58 @@
+<mujoco model="balance-bot">
+  <!-- metres, kg. x = forward, y = along the axle. Weights and heights are estimates. -->
+  <option timestep="0.001" integrator="implicitfast" cone="elliptic"/>
+  <visual><global offwidth="1280" offheight="960"/></visual>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".62 .69 .56" rgb2=".55 .62 .5" width="256" height="256"/>
+    <material name="floor" texture="grid" texrepeat="20 20"/>
+    <texture type="skybox" builtin="gradient" rgb1=".8 .89 .95" rgb2=".45 .6 .75" width="64" height="384"/>
+  </asset>
+  <default>
+    <default class="print"><geom rgba=".36 .58 .72 1" contype="1" conaffinity="1"/></default>
+  </default>
+  <worldbody>
+    <light pos="0.5 -1 2.5" dir="-0.2 0.3 -1" diffuse=".7 .7 .7"/>
+    <geom name="floor" type="plane" size="6 6 .1" material="floor" friction="0.9 0.005 0.0001"/>
+    <!-- ramp up, platform, ramp down -->
+    <geom type="box" pos="1.4 0 0.035" euler="0 -5.71 0" size=".402 .75 .005" rgba=".79 .64 .42 1"/>
+    <geom type="box" pos="2.1 0 0.075" size=".3 .75 .005" rgba=".79 .64 .42 1"/>
+    <geom type="box" pos="2.8 0 0.035" euler="0 5.71 0" size=".402 .75 .005" rgba=".79 .64 .42 1"/>
+    <body pos="0.2 0.9 0.1"><freejoint/><geom type="box" size=".1 .1 .1" mass="0.3" rgba=".85 .35 .19 1"/></body>
+    <body pos="-1 -0.4 0.08"><freejoint/><geom type="box" size=".08 .08 .08" mass="0.15" rgba=".85 .35 .19 1"/></body>
+
+    <body name="chassis" pos="0 0 0.046">
+      <freejoint name="root"/>
+      <site name="imu" pos="0 0 0.033" size=".004"/>
+      <geom class="print" type="box" pos="0 0 0.028"  size=".035 .065 .002" mass="0.04"/>
+      <geom class="print" type="box" pos="0 0 0.092"  size=".035 .065 .002" mass="0.033"/>
+      <geom class="print" type="box" pos="0 0 0.156"  size=".035 .065 .002" mass="0.033"/>
+      <geom class="print" type="cylinder" pos=" 0.03  0.06 0.092" size=".004 .064" mass="0.025"/>
+      <geom class="print" type="cylinder" pos="-0.03  0.06 0.092" size=".004 .064" mass="0.025"/>
+      <geom class="print" type="cylinder" pos=" 0.03 -0.06 0.092" size=".004 .064" mass="0.025"/>
+      <geom class="print" type="cylinder" pos="-0.03 -0.06 0.092" size=".004 .064" mass="0.025"/>
+      <geom type="box" pos="0  0.041 0" size=".021 .02 .021" mass="0.35" rgba=".2 .2 .2 1"/>
+      <geom type="box" pos="0 -0.041 0" size=".021 .02 .021" mass="0.35" rgba=".2 .2 .2 1"/>
+      <geom type="box" pos="0 -0.025 0.099" size=".026 .014 .005" mass="0.06" rgba=".5 .47 .87 1"/>
+      <geom type="box" pos="0 0 0.171" size=".019 .035 .011" mass="0.17" rgba=".85 .35 .19 1"/>
+      <body name="wheel_l" pos="0 0.077 0">
+        <joint name="left" axis="0 1 0" armature="0.00006" damping="0.0005"/>
+        <geom type="cylinder" euler="90 0 0" size=".046 .005" mass="0.04" rgba=".15 .15 .15 1" friction="0.9 0.005 0.0001"/>
+        <geom type="box" pos="0 0.0055 0" size=".038 .001 .005" mass="0.0001" contype="0" conaffinity="0" rgba=".36 .58 .72 1"/>
+      </body>
+      <body name="wheel_r" pos="0 -0.077 0">
+        <joint name="right" axis="0 1 0" armature="0.00006" damping="0.0005"/>
+        <geom type="cylinder" euler="90 0 0" size=".046 .005" mass="0.04" rgba=".15 .15 .15 1" friction="0.9 0.005 0.0001"/>
+        <geom type="box" pos="0 -0.0055 0" size=".038 .001 .005" mass="0.0001" contype="0" conaffinity="0" rgba=".36 .58 .72 1"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <!-- a stepper holds the commanded speed until it runs out of torque -->
+    <velocity name="left"  joint="left"  kv="0.15" forcerange="-0.30 0.30"/>
+    <velocity name="right" joint="right" kv="0.15" forcerange="-0.30 0.30"/>
+  </actuator>
+  <sensor>
+    <gyro name="gyro" site="imu"/>
+    <accelerometer name="acc" site="imu"/>
+  </sensor>
+</mujoco>
