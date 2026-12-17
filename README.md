@@ -10,6 +10,8 @@ Built solo around an ESP32, an MPU-6050 tilt sensor and two NEMA 17 stepper moto
 
 [10-second animation](render/robot-anim.mp4) (hand animated in Blender, not a physics test)
 
+[15-second design film](render/robot-film.mp4) (also animated by hand)
+
 **Status:** designed and simulated. The physical robot is not assembled or tested yet.
 
 ## How it works
