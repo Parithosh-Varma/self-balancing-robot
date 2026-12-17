@@ -6,6 +6,8 @@ under the falling body to catch it.
 
 **Status:** designed and simulated. Hardware not built or test-printed yet.
 
+![Blender design render of the robot](render/robot-hero.png)
+
 ![Robot climbing a ramp in the MuJoCo simulation](media/portfolio/sim-ramp.png)
 
 ## Files
@@ -14,6 +16,7 @@ under the falling body to catch it.
 - `sim-mujoco/` - physics simulation running the same control law as the firmware
 - `world/` - earlier browser simulation (older controller, simplified physics)
 - `media/` - CAD progress screenshots and simulation clips
+- `render/` - Blender design render and the script that builds it
 
 To run the circuit: create an ESP32 project on https://wokwi.com, paste in `sketch.ino`
 and `diagram.json`, press Play, then drag the MPU6050 Acceleration Y slider.

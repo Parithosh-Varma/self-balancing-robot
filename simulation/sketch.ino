@@ -18,6 +18,7 @@ const float MAX_SPEED = 6000;  // steps per second
 const float METRES_PER_STEP = 2 * PI * 0.046 / (200 * 8);
 
 float angle = 0, gyroRate = 0, integral = 0;
+float gyroBias = 0;                // what the gyro reads while the robot is still
 float trim = 0;                    // built-up lean, degrees
 float speed = 0, wheelSpeed = 0;   // wheelSpeed: smoothed, in m/s
 unsigned long lastCtrl = 0, lastPrint = 0;
@@ -35,10 +36,42 @@ void readIMU(float dt) {
   Wire.read(); Wire.read(); Wire.read(); Wire.read();  // skip gy, gz
 
   float accAngle = atan2((float)ay, (float)az) * 180.0 / PI;  // tilt from gravity
-  gyroRate = gx / 131.0;                                      // degrees per second
+  gyroRate = gx / 131.0 - gyroBias;                           // degrees per second
 
   // Complementary filter: trust the gyro short-term, the accelerometer long-term
   angle = 0.98 * (angle + gyroRate * dt) + 0.02 * accAngle;
+}
+
+// One raw gyro reading (x axis), in degrees per second
+float readGyroX() {
+  Wire.beginTransmission(MPU);
+  Wire.write(0x43);
+  Wire.endTransmission(false);
+  Wire.requestFrom(MPU, 2);
+  int16_t gx = Wire.read() << 8 | Wire.read();
+  return gx / 131.0;
+}
+
+// Keep the robot still: average the gyro to find its error. Starts again if it was moved.
+void calibrateGyro() {
+  Serial.println("Calibrating gyro, keep still...");
+  while (true) {
+    float sum = 0, lowest = 1000, highest = -1000;
+    for (int i = 0; i < 500; i++) {
+      float r = readGyroX();
+      sum += r;
+      lowest = min(lowest, r);
+      highest = max(highest, r);
+      delay(2);
+    }
+    if (highest - lowest < 5) {
+      gyroBias = sum / 500;
+      break;
+    }
+    Serial.println("Moved, trying again");
+  }
+  Serial.print("Gyro bias: ");
+  Serial.println(gyroBias, 2);
 }
 
 // The ESP32's PWM hardware makes the step pulses, so reading the sensor can't stall the motors
@@ -71,6 +104,8 @@ void setup() {
   pinMode(DIR_L, OUTPUT); pinMode(DIR_R, OUTPUT);
   startStepPin(STEP_L, 0);
   startStepPin(STEP_R, 2);   // channel 2 has its own timer
+  calibrateGyro();
+  lastCtrl = micros();               // so the first time step isn't huge
   Serial.println("Balance bot ready");
 }
 
