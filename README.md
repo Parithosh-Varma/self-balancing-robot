@@ -1,72 +1,108 @@
 # Self-Balancing Robot
 
-A two-wheeled inverted pendulum robot built on an ESP32. An MPU6050 measures tilt,
-a PID controller decides how fast to drive two stepper motors, and the wheels move
-under the falling body to catch it.
+A two-wheeled robot that stays upright by driving its wheels under itself whenever it starts to fall.
+Built solo around an ESP32, an MPU-6050 tilt sensor and two NEMA 17 stepper motors, with a 3D-printed frame.
 
-**Status:** designed and simulated. Hardware not built or test-printed yet.
+<p align="center">
+  <img src="render/robot-hero.png" width="480" alt="Blender design render of the robot">
+  <br><em>Design render (Blender), not a photo of a finished build</em>
+</p>
 
-![Blender design render of the robot](render/robot-hero.png)
+**Status:** designed and simulated. The physical robot is not assembled or tested yet.
 
-![Robot climbing a ramp in the MuJoCo simulation](media/portfolio/sim-ramp.png)
+## How it works
 
-## Files
-- `simulation/` - ESP32 firmware and Wokwi circuit
-- `WIRING.md` - wiring diagram and pin tables
-- `stl/` - printable parts (see print list below)
-- `sim-mujoco/` - physics simulation running the same control law as the firmware
-- `world/` - earlier browser simulation (older controller, simplified physics)
-- `media/` - CAD progress screenshots and simulation clips
-- `render/` - Blender design render and the script that builds it
+200 times a second the ESP32:
 
-To run the circuit: create an ESP32 project on https://wokwi.com, paste in `sketch.ino`
-and `diagram.json`, press Play, then drag the MPU6050 Acceleration Y slider.
+1. **Reads the tilt** from the MPU-6050, blending gyroscope and accelerometer with a complementary filter.
+2. **Decides a wheel speed** with a PID controller.
+3. **Drives both motors** with step pulses through A4988 drivers.
 
-To run the physics simulation on macOS: `pip install mujoco`, then `mjpython sim-mujoco/run.py`
-(`python3 sim-mujoco/run.py --test` for the automated checks).
+A second, gentler correction leans the robot against drift so it stays in place and can climb slopes.
+The gyroscope is calibrated at startup.
 
-## Print list
-| File | Copies |
+## Simulation
+
+<p align="center">
+  <img src="media/portfolio/sim-ramp.png" width="560" alt="The robot on a ramp in MuJoCo">
+</p>
+
+The controller was tested in [MuJoCo](https://mujoco.org) before any hardware:
+
+| Test | Result in simulation |
 |---|---|
-| shelf.stl | 2 |
-| bottom-shelf.stl | 1 |
-| post.stl | 8 |
-| motor-mount.stl | 2 |
-| wheel.stl | 2 |
+| First settings (Kp 60, Ki 0, Kd 2) | Fell after 1 s |
+| Current settings (Kp 200, Ki 3000, Kd 10) | Stays up and holds position |
+| Pushes up to 3 N, front and back | Recovers |
+| 10% ramp | Climbs and comes down |
 
-## Parts (about $60-80)
-| Part | Notes |
+**What I learned:** because the code sets wheel *speed* from tilt, it cannot balance without integral gain.
+Weights and motor strength in the model are estimates, so the real robot will need retuning.
+
+```bash
+pip install mujoco
+mjpython sim-mujoco/run.py          # 3D window (macOS): arrows drive, Enter pushes
+python3 sim-mujoco/run.py --test    # automated checks, no window
+```
+
+## Design
+
+Three shelves on posts, motors underneath and the battery on top. Modelled in Onshape.
+
+| Wheel | Motor mount | Bottom shelf |
+|---|---|---|
+| <img src="media/portfolio/wheel.png" width="230" alt="Wheel"> | <img src="media/portfolio/motor-mount.png" width="200" alt="Motor mount"> | <img src="media/portfolio/bottom-shelf.png" width="300" alt="Bottom shelf"> |
+
+| File in `stl/` | Copies |
 |---|---|
-| ESP32 dev board | Bluetooth and Wi-Fi for later |
-| MPU6050 | Tilt sensor |
-| 2x NEMA 17 stepper motors | |
-| 2x A4988 or TMC2209 drivers | |
-| 3S LiPo or 3x 18650, plus charger | 11.1V |
-| Buck converter, power switch, XT60 | 12V to 5V |
-| Breadboard, perfboard, wires, M3 screws, 4x M3 threaded rod, 100uF capacitors | |
-| 3D-printed chassis and wheels | TPU or O-ring tyres |
+| `shelf.stl` | 2 |
+| `bottom-shelf.stl` | 1 |
+| `post.stl` | 8 |
+| `motor-mount.stl` | 2 |
+| `wheel.stl` | 2 |
 
-On the real robot each A4988 also needs battery power on VMOT and GND, with a
-100uF capacitor across those pins.
+PLA, 0.2 mm layers, 30% infill, 3 walls. Test-print one mount and one wheel first: the fit is unproven.
 
-## Timeline
-- [ ] Week 1: order parts, sketch chassis, read IMU angles
-- [ ] Week 2: first chassis print, spin motors, tilt filter
-- [ ] Week 3: assemble, first PID loop
-- [ ] Week 4: tune PID, fix mechanical problems
-- [ ] Week 5: Bluetooth control
-- [ ] Week 6: final print, demo video, write-up
+## Electronics
 
-## Build log
-- Simulation working: motors respond to tilt in Wokwi ([v0 clip](media/v0-simulation.mov)).
+| Part | Qty |
+|---|---|
+| ESP32 dev board | 1 |
+| MPU-6050 | 1 |
+| NEMA 17 stepper motor | 2 |
+| A4988 driver (1/8 microstepping) | 2 |
+| 3S Li-ion battery and matching charger | 1 |
+| LM2596 buck converter (set to 5 V) | 1 |
+| 100 uF capacitor | 2 |
+| Power switch, battery connector, breadboard, jumper wires | |
+| 150 mm M3 threaded rod and nuts, M3 x 8 screws, 2 O-rings for tyres | |
 
-- CAD: shelves, posts, motor mounts and wheels modelled in Onshape.
-- Simulation: with `Ki = 0` the robot fell in about 1 s; adding integral gain and a
-  drift correction made it balance, take pushes and climb a ramp (in simulation only).
+Pin connections and safety checks are in [WIRING.md](WIRING.md).
 
-## To document
-- [ ] Photos of each CAD version and print, including failures
-- [ ] Wiring diagram
-- [ ] Tilt-angle graph before and after tuning
-- [ ] Clips of early failures and the final balancing robot
-- [ ] 1-2 minute demo video
+## Try the circuit
+
+Create an ESP32 project on [Wokwi](https://wokwi.com), paste in `simulation/sketch.ino` and
+`simulation/diagram.json`, press Play, then move the MPU6050's sliders. Wokwi checks the code and wiring
+only; it has no physics. [First run](media/v0-simulation.mov).
+
+## Roadmap
+
+- [x] Firmware and circuit in Wokwi
+- [x] CAD and STL export
+- [x] Physics simulation
+- [ ] Test prints and fit check
+- [ ] Wire and test the electronics
+- [ ] Assemble and tune
+- [ ] Phone control
+- [ ] Demo video
+
+## Repository
+
+| Folder | Contents |
+|---|---|
+| `simulation/` | ESP32 firmware and Wokwi circuit |
+| `stl/` | Printable parts |
+| `sim-mujoco/` | Physics simulation running the same control law |
+| `world/` | Earlier browser simulation (older controller, simplified physics) |
+| `render/` | Blender script, scene and renders |
+| `media/` | CAD progress screenshots and clips |
