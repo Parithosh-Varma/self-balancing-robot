@@ -12,6 +12,7 @@ under the falling body to catch it.
 
 ## Files
 - `simulation/` - ESP32 firmware and Wokwi circuit
+- `WIRING.md` - wiring diagram and pin tables
 - `stl/` - printable parts (see print list below)
 - `sim-mujoco/` - physics simulation running the same control law as the firmware
 - `world/` - earlier browser simulation (older controller, simplified physics)
