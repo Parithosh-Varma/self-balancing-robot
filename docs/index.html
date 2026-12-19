@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Self-balancing robot</title>
-<meta name="claude:search" content="Landing page for a two-wheeled self-balancing robot project built around an ESP32, an MPU-6050 tilt sensor and two NEMA 17 stepper motors. Shows a Blender render, a small interactive balancing demo, MuJoCo simulation results, printable parts, electronics, a design film and the build roadmap. Red, black and white Swiss-style project page, like a hardware README turned into a website.">
+<meta name="claude:search" content="Landing page for a two-wheeled self-balancing robot project built around an ESP32, an MPU-6050 tilt sensor and two NEMA 17 stepper motors. Shows a Blender render, a small interactive balancing demo, MuJoCo simulation results, printable parts, a power and signal wiring diagram, a design film and the build roadmap. Red, black and white Swiss-style project page, like a hardware README turned into a website.">
 <meta name="description" content="A two-wheeled robot that stays upright by driving its wheels under itself. ESP32, MPU-6050, two NEMA 17 steppers, 3D-printed frame. Designed and simulated; not built yet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,10 +140,37 @@ table{width:100%;border-collapse:collapse;border-top:6px solid var(--line)}
 th,td{text-align:left;padding:12px 12px 12px 0;border-bottom:1px solid var(--soft);vertical-align:top}
 th{font-size:14px;color:var(--mute);font-weight:600}
 td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;padding-right:0}
-.flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 26px;font-weight:600;font-size:15px}
-.flow span{border:2px solid var(--line);padding:8px 12px;background:var(--bg)}
-.flow span.k{background:var(--red);border-color:var(--red);color:#fff}
-.flow b{color:var(--mute);font-weight:400}
+/* wiring diagram: power lines solid red, signal lines dashed ink */
+.wd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.5vw,28px);margin:24px 0 0}
+@media(max-width:860px){.wd{grid-template-columns:minmax(0,1fr)}}
+.lane{--c:var(--red);--st:solid;--lw:4px;border:2px solid var(--line);padding:clamp(16px,2vw,24px)}
+.lane.sg{--c:var(--ink);--st:dashed;--lw:3px}
+.lane h3{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.lane h3 i{flex:none;width:40px;border-top:var(--lw) var(--st) var(--c)}
+.nd{border:2px solid var(--line);background:var(--bg);padding:9px 14px;max-width:380px}
+.nd b{display:block;font-weight:700;line-height:1.3}
+.nd small{display:block;font-size:14px;line-height:1.4;color:var(--mute);margin-top:2px}
+.nd.hub{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.nd.hub small{color:inherit;opacity:.75}
+.w{position:relative;margin-left:24px;padding:12px 0 16px 18px;border-left:var(--lw) var(--st) var(--c);min-height:48px;display:flex;align-items:center;font-size:14px;font-weight:600;line-height:1.35;color:var(--ink)}
+.w::after,.w.both::before{content:"";position:absolute;left:calc(var(--lw) / -2 - 8px);border:8px solid transparent}
+.w::after{bottom:0;border-top:10px solid var(--c);border-bottom:0}
+.w.both::before{top:0;border-bottom:10px solid var(--c);border-top:0}
+.w.open{padding-bottom:6px}
+.w.open::after{display:none}
+.tr{margin-left:24px}
+.br{position:relative;padding:8px 0 8px 34px}
+.br::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:var(--lw) var(--st) var(--c)}
+.br:last-child::before{bottom:auto;height:32px}
+.br::after{content:"";position:absolute;left:0;top:28px;width:24px;border-top:var(--lw) var(--st) var(--c)}
+.br > .nd:first-child{position:relative}
+.br > .nd:first-child::before{content:"";position:absolute;left:-12px;top:13px;border:7px solid transparent;border-left:9px solid var(--c);border-right:0}
+.gnd{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;border-top:6px solid var(--line);border-bottom:6px solid var(--line);padding:12px 0;margin-top:clamp(16px,2.5vw,28px)}
+.gnd b{font-stretch:112%;font-weight:800}
+.chk{list-style:none;padding:0;margin:0;border-top:6px solid var(--line)}
+.chk li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--soft)}
+.chk li::before{content:"";width:14px;height:14px;margin-top:5px;border:2px solid var(--line)}
+.chk strong{color:var(--redink)}
 
 /* film */
 .film{background:#111;color:#f2f2f2}
@@ -192,7 +219,7 @@ canvas{height:220px}
 .ctl{padding:10px;gap:8px}.seg{flex:1 1 100%}.seg button{flex:1;padding:0 10px}.ctl>button{flex:1}
 .code pre{padding:12px;font-size:13px}
 .parts{gap:8px}.part p{font-size:14px;padding:8px 10px}
-.flow{font-size:14px;gap:6px}.flow span{padding:6px 10px}
+.w,.tr{margin-left:18px}.br{padding-left:28px}.br::after{width:18px}
 th,td{padding:10px 8px 10px 0}
 .steps li{grid-template-columns:32px minmax(0,1fr)}
 }
@@ -325,21 +352,50 @@ python3 sim-mujoco/run.py --test    <span class="c"># automated checks, no windo
 <section class="band rule" id="electronics">
   <div class="wrap">
     <h2>Electronics</h2>
-    <p class="mute" style="margin-top:18px">Planned wiring for the real robot. Not yet built or tested.</p>
-    <div class="flow" aria-label="Power and signal path">
-      <span>3S battery</span><b>→</b><span>Switch</span><b>→</b><span>2 A4988 drivers</span><b>→</b><span>2 NEMA 17 motors</span>
-      <b style="flex-basis:100%;height:0"></b>
-      <span>Switch</span><b>→</b><span>LM2596 buck, 5 V</span><b>→</b><span class="k">ESP32</span><b>↔</b><span>MPU-6050</span><b>· ESP32 →</b><span>drivers</span>
+    <p class="note" style="margin-top:18px"><i aria-hidden="true"></i>Planned wiring for the real robot. Not yet built or tested.</p>
+    <div class="wd">
+      <div class="lane pw" aria-label="Power wiring">
+        <h3><i aria-hidden="true"></i>Power</h3>
+        <div class="nd"><b>3S Li-ion battery</b><small>11.1 V</small></div>
+        <div class="w"><span>11.1 V</span></div>
+        <div class="nd"><b>Power switch</b></div>
+        <div class="w open"><span>11.1 V, split two ways</span></div>
+        <div class="tr">
+          <div class="br">
+            <div class="nd"><b>2 A4988 drivers</b><small>11.1 V into VMOT, with a 100 µF capacitor across VMOT and GND</small></div>
+            <div class="w"><span>Coils 1A, 1B and 2A, 2B</span></div>
+            <div class="nd"><b>2 NEMA 17 stepper motors</b></div>
+          </div>
+          <div class="br">
+            <div class="nd"><b>LM2596 buck converter</b><small>11.1 V in, set to 5 V out</small></div>
+            <div class="w"><span>5 V into the 5V/VIN pin</span></div>
+            <div class="nd hub"><b>ESP32</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="lane sg" aria-label="Signal wiring">
+        <h3><i aria-hidden="true"></i>Signals</h3>
+        <div class="nd"><b>MPU-6050 tilt sensor</b><small>Powered from the ESP32's 3V3</small></div>
+        <div class="w both"><span>I2C, both ways: SDA to GPIO 21, SCL to GPIO 22</span></div>
+        <div class="nd hub"><b>ESP32</b><small>Runs the balance loop</small></div>
+        <div class="w open"><span>Step and direction pulses</span></div>
+        <div class="tr">
+          <div class="br"><div class="nd"><b>Left A4988 driver</b><small>STEP on GPIO 25, DIR on GPIO 26</small></div></div>
+          <div class="br"><div class="nd"><b>Right A4988 driver</b><small>STEP on GPIO 32, DIR on GPIO 33</small></div></div>
+        </div>
+        <p class="small" style="margin:16px 0 0">Driver logic (VDD) also runs on 3V3. MS1 and MS2 go to 3V3 and MS3 to GND, for 1/8 microstepping.</p>
+      </div>
     </div>
-    <div class="cols">
+    <div class="gnd"><b>Common ground</b><span>Battery, buck, ESP32, sensor and both drivers all share GND.</span></div>
+    <div class="cols" style="margin-top:clamp(32px,5vw,56px)">
       <div>
         <h3 style="margin-bottom:12px">Parts</h3>
         <table><thead><tr><th>Part</th><th style="text-align:right">Qty</th></tr></thead><tbody id="bom"></tbody></table>
       </div>
       <div>
-        <h3 style="margin-bottom:12px">Signals</h3>
-        <table><thead><tr><th>From</th><th>To ESP32</th></tr></thead><tbody id="pins"></tbody></table>
-        <p style="margin-top:16px">Driver pins and safety checks are in <a href="https://github.com/Parithosh-Varma/self-balancing-robot/blob/main/WIRING.md">WIRING.md</a>.</p>
+        <h3 style="margin-bottom:12px">Before powering on</h3>
+        <ul class="chk" id="chk"></ul>
+        <p style="margin-top:16px">Every driver pin is listed in <a href="https://github.com/Parithosh-Varma/self-balancing-robot/blob/main/WIRING.md">WIRING.md</a>.</p>
       </div>
     </div>
   </div>
@@ -411,8 +467,16 @@ const bom = [
 ];
 $('bom').innerHTML = bom.map(([a,b]) => `<tr><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('');
 
-const pins = [['MPU VCC, GND','3V3, GND'],['MPU SDA, SCL','GPIO 21, GPIO 22'],['Left driver STEP, DIR','GPIO 25, GPIO 26'],['Right driver STEP, DIR','GPIO 32, GPIO 33']];
-$('pins').innerHTML = pins.map(([a,b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+const checks = [
+  ['Set the buck to 5 V with a multimeter <strong>before</strong> connecting it to the ESP32 5V/VIN pin.'],
+  ['Join all grounds: battery, buck, ESP32, sensor and both drivers.'],
+  ["The capacitor's striped side goes to GND."],
+  ['Find each motor coil with a continuity test; wire colours vary.'],
+  ['Disconnect the buck from the ESP32 while USB is plugged in.'],
+  ['Never unplug a motor while powered.'],
+  ["Set each driver's current limit before running a motor for long."]
+];
+$('chk').innerHTML = checks.map(([t]) => `<li><span>${t}</span></li>`).join('');
 
 const road = [
   ['Firmware and circuit in Wokwi',1],['CAD and STL export',1],['Physics simulation',1],['Test prints and fit check',0],
